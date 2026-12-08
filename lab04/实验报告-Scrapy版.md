@@ -69,12 +69,12 @@
 
 ### 2. CSV保存与回读
 
-- 实际运行命令：`scrapy crawl tangshi -O data/tangshi_list.csv -s FEED_EXPORT_FIELDS=name,author -s FEED_EXPORT_ENCODING=utf-8-sig -s TELNETCONSOLE_ENABLED=False`（最终成功那次未加 `LOG_FILE`，日志直接打到终端；此前排查版本曾加 `-s LOG_FILE=logs/phase2.log`）。
+- 实际运行命令：`scrapy crawl tangshi -O data/tangshi_list.csv -s FEED_EXPORT_FIELDS=name,author -s FEED_EXPORT_ENCODING=utf-8-sig -s TELNETCONSOLE_ENABLED=False -s ITEM_PIPELINES={} -s LOG_FILE=logs/phase2.log`。其中 `-s ITEM_PIPELINES={}` 仅覆盖本次运行、临时关闭数据库管道，避免第四阶段启用 MySQLPipeline 后重跑造成重复入库；`-s LOG_FILE=logs/phase2.log` 使这次成功运行的计数写入日志文件。
 - CSV路径：`/home/pwuser/workspace/lab04/shici/data/tangshi_list.csv`。
 - 编码与表头顺序：`utf-8-sig`（BOM 便于表格软件识别中文），表头为 `name,author` 两列，名称在前。
 - CSV回读记录数（不含表头）：10。
 - 缺失数量与不同名称数量：`{'name': 0, 'author': 0}`，10个不同名称（`nunique() == 10`）。
-- `phase2.log` 的 `item_scraped_count`：10（成功那次终端日志显示 `Stored csv feed (10 items)` 与 `'item_scraped_count': 10`）。
+- `phase2.log` 的 `item_scraped_count`：10（`grep item_scraped logs/phase2.log` 输出 `'item_scraped_count': 10`；日志追加保留此前两次抓到0条的失败记录，可对照修正过程）。
 
 | 样本 | 诗名 | 作者 | 与网页是否一致 | 差异与处理 |
 |---|---|---|---|---|
@@ -87,8 +87,9 @@
 ![第二阶段日志](images/07_第二阶段日志.png)
 ![CSV内容](images/08_CSV内容.png)
 ![CSV回读](images/09_CSV回读.png)
+![phase2成功计数](images/18_phase2成功计数.png)
 
-说明：`08_CSV内容.png` 的 `cat data/tangshi_list.csv` 显示表头 `name,author` 和10行数据，与网页逐条一致；`09_CSV回读.png` 是 `实验核对.ipynb` 的CSV回读单元，打印10行表格、`记录数： 10`、`各列缺失数： {'name': 0, 'author': 0}`，并通过 `assert len==10`、`columns==['name','author']`、两列无缺失、`nunique()==10` 四项断言，最后打印「核对通过：10条、两列、无缺失、名称不重复」。
+说明：`08_CSV内容.png` 的 `cat data/tangshi_list.csv` 显示表头 `name,author` 和10行数据，与网页逐条一致；`09_CSV回读.png` 是 `实验核对.ipynb` 的CSV回读单元，打印10行表格、`记录数： 10`、`各列缺失数： {'name': 0, 'author': 0}`，并通过 `assert len==10`、`columns==['name','author']`、两列无缺失、`nunique()==10` 四项断言，最后打印「核对通过：10条、两列、无缺失、名称不重复」。`18_phase2成功计数.png` 显示 `grep item_scraped logs/phase2.log` 输出 `'item_scraped_count': 10`，对应日志中 `Stored csv feed (10 items)` 的成功记录。
 
 ## 第三阶段：详情请求与正文（第3课时，单元7—9）
 
@@ -169,8 +170,9 @@
 **截图：** 管道代码、参数化SQL及启用配置。
 
 ![管道INSERT代码](images/17_管道INSERT代码.png)
+![启用管道配置](images/19_启用管道配置.png)
 
-说明：`17_管道INSERT代码.png` 显示 `pipelines.py` 中 `values = (item["name"], item["author"], item["content"])` 按 name、author、content 顺序组成元组，`sql = "INSERT INTO tangshi(name,author,content) VALUES(%s,%s,%s)"` 用三个 `%s` 占位符接收，`self.db_cur.execute(sql, values)` 由 pymysql 做参数转义，不手动拼接诗词文字，随后 `self.db_conn.commit()` 提交、`return item` 交回引擎；`settings.py` 中 `ITEM_PIPELINES` 启用 `MySQLPipeline`。这两份代码在 JupyterLab 的 `shici/pipelines.py` 和 `shici/settings.py` 中保存（第四阶段爬虫和 items.py 未改动）。
+说明：`17_管道INSERT代码.png` 显示 `pipelines.py` 中 `values = (item["name"], item["author"], item["content"])` 按 name、author、content 顺序组成元组，`sql = "INSERT INTO tangshi(name,author,content) VALUES(%s,%s,%s)"` 用三个 `%s` 占位符接收，`self.db_cur.execute(sql, values)` 由 pymysql 做参数转义，不手动拼接诗词文字，随后 `self.db_conn.commit()` 提交、`return item` 交回引擎；`19_启用管道配置.png` 显示 `settings.py` 中 `ITEM_PIPELINES = {"shici.pipelines.MySQLPipeline": 300}` 启用管道（该截图只截取配置项，未包含密码行）。这两份代码在 JupyterLab 的 `shici/pipelines.py` 和 `shici/settings.py` 中保存（第四阶段爬虫和 items.py 未改动）。
 
 ### 3. 本轮入库核对
 
