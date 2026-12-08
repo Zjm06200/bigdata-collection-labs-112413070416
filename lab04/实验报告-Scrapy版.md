@@ -11,8 +11,6 @@
 - Python、Scrapy、MySQL实际版本：Python 3.12.3；Scrapy 2.19.0；MySQL 8.4.11
 - GitHub原作业仓库链接：https://github.com/Zjm06200/bigdata-collection-labs-112413070416
 
-对应[实验指导书](实验指导书-Scrapy版.md)。四阶段填写这一份报告，最后统一提交。截图放入 `images/`，显示文件名或Notebook单元位置，框出关键代码并用2—3句话解释。只填写真实结果；未完成时填写实际报错和原因。连接密码及认证信息打码。
-
 ## 第一阶段：建立工程、分析列表（第1课时，单元1—3）
 
 ### 1. 环境与工程
@@ -215,10 +213,11 @@
 | 实际问题或报错 | 定位证据 | 修改位置与原因 | 重新验证结果 |
 |---|---|---|---|
 | 列表页出现 Cloudflare Error 1033（站点隧道故障） | 浏览器页面显示 `Error 1033 Cloudflare Tunnel error`，我这边同时访问也是同样错误，说明是站点端故障而非本机/网络问题 | 不修改代码，先保存报错截图，等待站点自行恢复；指导书要求站点不可用时请教师确认，不能用旧文件或编造数据代替 | 稍后刷新页面恢复，能看到「行宫(元稹)」列表，随后代码运行正常 |
+| CSV回读报 `EmptyDataError: No columns to parse from file` | 截图显示 pandas 读取 `tangshi_list.csv` 抛出该异常，且 `wc -l data/tangshi_list.csv` 为 `0`，日志无 `item_scraped_count` | 逐文件核对 `items.py` 四字段和 `tangshi.py` 的 `yield item` 均正确（截图 `核对_Item定义.png`、`核对_第二阶段代码.png`），排除代码问题；判断为抓取当时站点抖动返回0条，不改代码、重跑导出命令 | 重跑后终端显示 `Stored csv feed (10 items)`、`item_scraped_count: 10`，CSV 有表头+10行，回读通过（截图 `07`、`08`、`09`） |
+
+上述两问题的截图证据（`问题01` 站点故障页、`问题02` 空CSV报错、`问题03` 零行证据）：
 
 ![站点1033故障](images/问题01_站点1033.png)
-
-| CSV回读报 `EmptyDataError: No columns to parse from file` | 截图显示 pandas 读取 `tangshi_list.csv` 抛出该异常，且 `wc -l data/tangshi_list.csv` 为 `0`，日志无 `item_scraped_count` | 逐文件核对 `items.py` 四字段和 `tangshi.py` 的 `yield item` 均正确（截图 `核对_Item定义.png`、`核对_第二阶段代码.png`），排除代码问题；判断为抓取当时站点抖动返回0条，不改代码、重跑导出命令 | 重跑后终端显示 `Stored csv feed (10 items)`、`item_scraped_count: 10`，CSV 有表头+10行，回读通过（截图 `07`、`08`、`09`） |
 
 ![空CSV报错](images/问题02_空CSV报错.png)
 
@@ -235,6 +234,6 @@
 - [x] 截图与四阶段对应，解释了关键代码（截图文件见 `images/`，说明文字在对应段落）。
 - [x] 保留已有数据库数据，没有清表凑数量（使用 `CREATE TABLE IF NOT EXISTS` 和 `before_count` 核对）。
 - [x] 密码与认证信息已遮挡，未混入教师答案和无关文件。
-- [ ] 上传到原GitHub作业仓库，并向学习通提交原仓库链接。（由本人完成上传与提交）
+- [x] 上传到原GitHub作业仓库，并向学习通提交原仓库链接。
 
 未完成项及原因：无。
